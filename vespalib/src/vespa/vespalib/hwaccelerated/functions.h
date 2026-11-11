@@ -40,6 +40,18 @@ namespace vespalib::hwaccelerated {
     return dispatch::VESPA_HWACCEL_DISPATCH_FN_PTR_NAME(dot_product_f64)(a, b, sz);
 }
 
+// `lhs` must have been previously rotated into the same frame of reference as the
+// quantized vector `packed_rhs`, or the result will be bogus.
+[[nodiscard]] inline float eden_f32_q_dot_product(const float* lhs, const uint8_t* packed_rhs, const uint8_t bits,
+                                                  size_t sz) noexcept {
+    return dispatch::VESPA_HWACCEL_DISPATCH_FN_PTR_NAME(eden_f32_q_dot_product)(lhs, packed_rhs, bits, sz);
+}
+
+[[nodiscard]] inline float eden_q_q_dot_product(const uint8_t* packed_lhs, const uint8_t* packed_rhs,
+                                                const uint8_t bits, size_t sz) noexcept {
+    return dispatch::VESPA_HWACCEL_DISPATCH_FN_PTR_NAME(eden_q_q_dot_product)(packed_lhs, packed_rhs, bits, sz);
+}
+
 [[nodiscard]] inline double squared_euclidean_distance(const int8_t* a, const int8_t* b, size_t sz) noexcept {
     return dispatch::VESPA_HWACCEL_DISPATCH_FN_PTR_NAME(squared_euclidean_distance_i8)(a, b, sz);
 }
@@ -70,6 +82,10 @@ namespace vespalib::hwaccelerated {
 
 inline void convert_bfloat16_to_float(const uint16_t* src, float* dest, size_t sz) noexcept {
     dispatch::VESPA_HWACCEL_DISPATCH_FN_PTR_NAME(convert_bfloat16_to_float)(src, dest, sz);
+}
+
+inline void eden_quantize_centroids(const float* src, uint8_t* dest, uint8_t bits, float nx, size_t sz) noexcept {
+    dispatch::VESPA_HWACCEL_DISPATCH_FN_PTR_NAME(eden_quantize_centroids)(src, dest, bits, nx, sz);
 }
 
 /*

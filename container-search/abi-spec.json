@@ -2719,7 +2719,8 @@
       "public static final com.yahoo.processing.request.CompoundName PARAM_DEFAULT_MAX_HITS",
       "public static final com.yahoo.processing.request.CompoundName PARAM_DEFAULT_MAX_GROUPS",
       "public static final com.yahoo.processing.request.CompoundName PARAM_DEFAULT_PRECISION_FACTOR",
-      "public static final com.yahoo.processing.request.CompoundName GROUPING_GLOBAL_MAX_GROUPS"
+      "public static final com.yahoo.processing.request.CompoundName GROUPING_GLOBAL_MAX_GROUPS",
+      "public static final com.yahoo.processing.request.CompoundName PARAM_ENUM_OPTIMIZATION"
     ]
   },
   "com.yahoo.search.grouping.GroupingRequest" : {
@@ -3157,6 +3158,29 @@
       "public bridge synthetic com.yahoo.search.grouping.request.GroupingExpression copy()"
     ],
     "fields" : [ ]
+  },
+  "com.yahoo.search.grouping.request.DecodeFastMapLookupFunction" : {
+    "superClass" : "com.yahoo.search.grouping.request.DocumentValue",
+    "interfaces" : [ ],
+    "attributes" : [
+      "public"
+    ],
+    "methods" : [
+      "public void <init>(java.lang.String, java.lang.String)",
+      "public void <init>(java.lang.String, java.lang.String, java.lang.String)",
+      "public com.yahoo.search.grouping.request.DecodeFastMapLookupFunction copy()",
+      "public java.lang.String getFieldName()",
+      "public java.lang.String getLookupName()",
+      "public java.lang.String getName()",
+      "public java.lang.String getAttributeName()",
+      "public java.lang.String getSeparator()",
+      "public java.util.Optional getValueType()",
+      "public void setValueType(com.yahoo.search.schema.Field$Type)",
+      "public bridge synthetic com.yahoo.search.grouping.request.GroupingExpression copy()"
+    ],
+    "fields" : [
+      "public static final java.lang.String DEFAULT_SEPARATOR"
+    ]
   },
   "com.yahoo.search.grouping.request.DivFunction" : {
     "superClass" : "com.yahoo.search.grouping.request.FunctionNode",
@@ -9333,6 +9357,7 @@
       "public void <init>(java.lang.String, java.lang.String)",
       "public com.yahoo.search.schema.Field$Builder setExplanation(java.lang.String)",
       "public com.yahoo.search.schema.Field$Builder setMatchType(com.yahoo.search.schema.Field$MatchType)",
+      "public com.yahoo.search.schema.Field$Builder setInputExpression(java.lang.String)",
       "public com.yahoo.search.schema.Field$Builder addAlias(java.lang.String)",
       "public com.yahoo.search.schema.Field$Builder setAttribute(boolean)",
       "public com.yahoo.search.schema.Field$Builder setIndex(boolean)",
@@ -9520,11 +9545,12 @@
       "public java.lang.String name()",
       "public com.yahoo.search.schema.Field$Type type()",
       "public java.util.Set aliases()",
-      "public java.util.Optional explanation()",
       "public boolean isAttribute()",
       "public boolean isIndex()",
       "public boolean hasFastMapSearch()",
       "public com.yahoo.search.schema.Field$MatchType matchType()",
+      "public java.util.Optional inputExpression()",
+      "public java.util.Optional explanation()",
       "public java.util.List fastMapSearches()",
       "public java.util.Optional fastMapSearch(java.lang.String)",
       "public boolean equals(java.lang.Object)",

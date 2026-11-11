@@ -6,7 +6,7 @@ dependencies of Vespa detected by scanning package manifests.
 For the hand-maintained list of vendored C/C++ libraries (Boost, OpenSSL,
 ICU, etc.), see [`NOTICES`](NOTICES).
 
-Last updated: 2026-11-02
+Last updated: 2026-11-11
 
 ---
 
@@ -224,10 +224,8 @@ Last updated: 2026-11-02
 
 ---
 
-## com.github.luben 1.5.7-19 — BSD 2
+## com.github.luben 1.5.7-25 — BSD 2
 
-- Homepage: <https://github.com/luben/zstd-jni>
-- Copyright 2015 Luben Karavelov/
 
 ---
 
@@ -946,13 +944,6 @@ Last updated: 2026-11-02
 
 ---
 
-## org.apache.zookeeper 3.9.5 — Apache 2.0
-
-- Homepage: <http://zookeeper.apache.org>
-- The Apache Software Foundation
-
----
-
 ## org.apache.zookeeper 3.9.6 — Apache 2.0
 
 - Homepage: <http://zookeeper.apache.org>
@@ -960,9 +951,23 @@ Last updated: 2026-11-02
 
 ---
 
+## org.apache.zookeeper 3.9.7 — Apache 2.0
+
+- Homepage: <https://www.apache.org/>
+- The Apache Software Foundation
+
+---
+
 ## org.codehaus.plexus 1.30.0 — Apache 2.0
 
 - Homepage: <https://codehaus-plexus.github.io/plexus-pom/>
+- Codehaus Plexus
+
+---
+
+## org.codehaus.plexus 3.8.0 — Apache 2.0
+
+- Homepage: <https://codehaus-plexus.github.io/>
 - Codehaus Plexus
 
 ---
@@ -1340,7 +1345,7 @@ Last updated: 2026-11-02
 
 ---
 
-## vfile-message 4.0.3 — MIT
+## vfile-message 4.0.4 — MIT
 
 - Homepage: <https://github.com/vfile/vfile-message#readme>
 - Copyright Titus Wormer
