@@ -154,9 +154,10 @@ void DocumentStore::visit(const LidVector& lids, const DocumentTypeRepo& repo, I
     }
 }
 
-std::unique_ptr<document::Document> DocumentStore::read(DocumentIdT lid, const DocumentTypeRepo& repo) const {
+std::unique_ptr<document::Document> DocumentStore::read(DocumentIdT lid, const DocumentTypeRepo& repo,
+                                                        bool allowCache) const {
     Value value;
-    if (useCache()) {
+    if (allowCache && useCache()) {
         value = _cache->read(lid);
         if (value.empty()) {
             return std::unique_ptr<document::Document>();
@@ -171,7 +172,10 @@ std::unique_ptr<document::Document> DocumentStore::read(DocumentIdT lid, const D
         }
     }
 
-    _uncached_lookups.fetch_add(1);
+    if (allowCache) {
+        // Only count lookups that could have been served by the cache.
+        _uncached_lookups.fetch_add(1);
+    }
     _store->read(lid, value);
     if (!value.empty()) {
         Value::Result result = value.decompressed();
@@ -212,13 +216,11 @@ void DocumentStore::remove(uint64_t syncToken, DocumentIdT lid) {
     }
 }
 
-void DocumentStore::move(uint64_t syncToken, DocumentIdT fromLid, DocumentIdT toLid, const document::Document& doc) {
+void DocumentStore::move(uint64_t syncToken, [[maybe_unused]] DocumentIdT fromLid, DocumentIdT toLid,
+                         const document::Document& doc) {
     write(syncToken, toLid, doc);
-    if (useCache() && _cache->hasKey(fromLid)) {
-        // The document is hot under fromLid, so keep it hot under toLid as well.
-        // The cached copy at fromLid is invalidated when fromLid is removed.
-        [[maybe_unused]] Value value = _cache->read(toLid);
-    }
+    // The cached copy at fromLid is invalidated when fromLid is removed.
+    // fromLid will always be freshly read, so we don't know if toLid should be hot in the cache.
 }
 
 void DocumentStore::compactBloat(uint64_t syncToken) {
@@ -232,10 +234,12 @@ void DocumentStore::compactSpread(uint64_t syncToken) {
 }
 
 void DocumentStore::flush(uint64_t syncToken) {
+    // Called by flush thread
     _backingStore.flush(syncToken);
 }
 
 uint64_t DocumentStore::initFlush(uint64_t syncToken) {
+    // Called by document db summary executor.
     return _backingStore.initFlush(syncToken);
 }
 

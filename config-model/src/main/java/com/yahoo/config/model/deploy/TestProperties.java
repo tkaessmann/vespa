@@ -45,6 +45,7 @@ public class TestProperties implements ModelContext.Properties, ModelContext.Fea
     private AthenzDomain tenantParentDomain = AthenzDomain.from("vespa.tenant");
     private Set<ContainerEndpoint> endpoints = Set.of();
     private boolean useDedicatedNodeForLogserver = false;
+    private boolean earlyProvisioning = false;
     private String jvmGCOptions = null;
     private boolean firstTimeDeployment = false;
     private String responseSequencerType = "ADAPTIVE";
@@ -87,7 +88,6 @@ public class TestProperties implements ModelContext.Properties, ModelContext.Fea
     private boolean ignoreConnectivityChecksAtStartup = false;
     private boolean skipConnectivityChecksAtStartup = false;
     private double searchNodeReservedMemoryFactor = 0.0;
-    private boolean failWhenConfiguringIndexedMapOfArray = true;
     private String allowStructFieldIndex = "disallow";
     private boolean requireStrictlyIncreasingClusterStateVersions = true;
     private boolean commerceDiscovery = false;
@@ -115,6 +115,7 @@ public class TestProperties implements ModelContext.Properties, ModelContext.Fea
     @Override public boolean useDedicatedNodeForLogserver() { return useDedicatedNodeForLogserver; }
     @Override public Optional<EndpointCertificateSecrets> endpointCertificateSecrets() { return endpointCertificateSecrets; }
     @Override public Optional<AthenzDomain> athenzDomain() { return Optional.ofNullable(athenzDomain); }
+    @Override public boolean earlyProvisioning() { return earlyProvisioning; }
     @Override public boolean useNonPublicEndpointForTest() { return true; }
     @Override public String responseSequencerType() { return responseSequencerType; }
     @Override public int defaultNumResponseThreads() { return responseNumThreads; }
@@ -158,7 +159,6 @@ public class TestProperties implements ModelContext.Properties, ModelContext.Fea
     @Override public boolean ignoreConnectivityChecksAtStartup() { return ignoreConnectivityChecksAtStartup; }
     @Override public boolean skipConnectivityChecksAtStartup() { return skipConnectivityChecksAtStartup; }
     @Override public double searchNodeReservedMemoryFactor() { return searchNodeReservedMemoryFactor; }
-    @Override public boolean failWhenConfiguringIndexedMapOfArray() { return failWhenConfiguringIndexedMapOfArray; }
     @Override public String allowStructFieldIndex() { return allowStructFieldIndex; }
     @Override public boolean requireStrictlyIncreasingClusterStateVersions() { return requireStrictlyIncreasingClusterStateVersions; }
     @Override public boolean commerceDiscovery() { return commerceDiscovery; }
@@ -239,6 +239,11 @@ public class TestProperties implements ModelContext.Properties, ModelContext.Fea
 
     public TestProperties setUseDedicatedNodeForLogserver(boolean useDedicatedNodeForLogserver) {
         this.useDedicatedNodeForLogserver = useDedicatedNodeForLogserver;
+        return this;
+    }
+
+    public TestProperties setEarlyProvisioning(boolean earlyProvisioning) {
+        this.earlyProvisioning = earlyProvisioning;
         return this;
     }
 
@@ -400,11 +405,6 @@ public class TestProperties implements ModelContext.Properties, ModelContext.Fea
 
     public TestProperties setSearchNodeReservedMemoryFactor(double value) {
         this.searchNodeReservedMemoryFactor = value;
-        return this;
-    }
-
-    public TestProperties failWhenConfiguringIndexedMapOfArray(boolean value) {
-        this.failWhenConfiguringIndexedMapOfArray = value;
         return this;
     }
 

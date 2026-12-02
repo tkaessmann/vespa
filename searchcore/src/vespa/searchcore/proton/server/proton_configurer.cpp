@@ -12,6 +12,7 @@
 #include <vespa/check_require.h>
 #include <vespa/config-bucketspaces.h>
 #include <vespa/document/bucket/fixed_bucket_spaces.h>
+#include <vespa/searchcorespi/common/tracing.h>
 #include <vespa/vespalib/stllike/asciistream.h>
 #include <vespa/vespalib/util/exceptions.h>
 #include <vespa/vespalib/util/lambdatask.h>
@@ -23,6 +24,7 @@
 #include <vespa/log/log.h>
 LOG_SETUP(".proton.server.proton_configurer");
 
+using searchcorespi::common::get_tracer;
 using vespa::config::search::core::ProtonConfig;
 using vespalib::makeLambdaTask;
 
@@ -113,7 +115,13 @@ void ProtonConfigurer::performReconfigure() {
     // called by proton executor thread
     CHECK(_executor.isCurrentThread());
     auto configSnapshot(getPendingConfigSnapshot());
+    auto tracer = get_tracer();
+    auto span = tracer->StartSpan("reconfigure");
+    span->AddEvent("Start reconfigure");
+    auto scope = tracer->WithActiveSpan(span);
     applyConfig(configSnapshot, InitializeThreads(), false);
+    span->AddEvent("Done reconfigure");
+    span->End();
 }
 
 bool ProtonConfigurer::skipConfig(const ProtonConfigSnapshot* configSnapshot, bool initialConfig) {
@@ -226,9 +234,13 @@ void ProtonConfigurer::pruneDocumentDBs(const ProtonConfigSnapshot& configSnapsh
 void ProtonConfigurer::applyInitialConfig(InitializeThreads initializeThreads) {
     // called by proton app main thread
     CHECK(!_executor.isCurrentThread());
+    auto               tracer = get_tracer();
+    auto               span = tracer->GetCurrentSpan();
     std::promise<void> promise;
     auto               future = promise.get_future();
-    _executor.execute(makeLambdaTask([this, executor = std::move(initializeThreads), &promise]() mutable {
+    _executor.execute(makeLambdaTask([this, executor = std::move(initializeThreads), &promise,
+                                      tracer(std::move(tracer)), span(std::move(span))]() mutable {
+        auto scope = tracer->WithActiveSpan(span);
         applyConfig(getPendingConfigSnapshot(), std::move(executor), true);
         promise.set_value();
     }));

@@ -40,6 +40,7 @@
 #include <vespa/searchcore/proton/summaryengine/isearchhandler.h>
 #include <vespa/searchcorespi/common/i_resource_usage_provider.h>
 #include <vespa/searchcorespi/common/resource_usage.h>
+#include <vespa/searchcorespi/common/tracing.h>
 #include <vespa/searchcorespi/index/warmupconfig.h>
 #include <vespa/searchlib/attribute/configconverter.h>
 #include <vespa/searchlib/engine/docsumreply.h>
@@ -70,6 +71,7 @@ using proton::initializer::TaskRunner;
 using search::TuneFileDocumentDB;
 using search::common::FileHeaderContext;
 using searchcorespi::IFlushTarget;
+using searchcorespi::common::get_tracer;
 using searchcorespi::common::IResourceUsageProvider;
 using searchcorespi::common::ResourceUsage;
 using searchcorespi::common::TransientResourceUsage;
@@ -119,8 +121,8 @@ template <typename T> void forceCommitAndWait(IFeedView& feedView, SerialNum ser
 
 } // namespace
 
-template <typename FunctionType> void DocumentDB::masterExecute(FunctionType&& function) {
-    _writeService.master().execute(makeLambdaTask(std::forward<FunctionType>(function)));
+template <typename FunctionType> void DocumentDB::run_in_main_service_thread(FunctionType&& function) {
+    _writeService.main().execute(makeLambdaTask(std::forward<FunctionType>(function)));
 }
 
 DocumentDB::SP
@@ -173,8 +175,8 @@ DocumentDB::DocumentDB(const std::string& baseDir, DocumentDBConfig::SP configSn
       _validateAndSanitizeDocStore(protonCfg.validateAndSanitizeDocstore ==
                                    vespa::config::search::core::ProtonConfig::ValidateAndSanitizeDocstore::YES),
       _initGate(),
-      _clusterStateHandler(_writeService.master()),
-      _bucketHandler(_writeService.master()),
+      _clusterStateHandler(_writeService.main()),
+      _bucketHandler(_writeService.main()),
       _indexCfg(makeIndexConfig(protonCfg.index)),
       _config_store(std::move(config_store)),
       _metricsWireService(metricsWireService),
@@ -184,8 +186,8 @@ DocumentDB::DocumentDB(const std::string& baseDir, DocumentDBConfig::SP configSn
       _refCount(),
       _owner(owner),
       _bucketExecutor(shared_service.bucket_executor()),
-      _state(std::make_shared<DDBState>()),
-      _resource_usage_forwarder(_writeService.master()),
+      _state(std::make_shared<DDBState>(docTypeName)),
+      _resource_usage_forwarder(_writeService.main()),
       _writeFilter(),
       _current_resource_usage_provider(),
       _feedHandler(
@@ -193,7 +195,7 @@ DocumentDB::DocumentDB(const std::string& baseDir, DocumentDBConfig::SP configSn
       _subDBs(*this, *this, *_feedHandler, _docTypeName, _writeService, shared_service.shared(), fileHeaderContext,
               std::move(attribute_interlock), metricsWireService, getMetrics(), queryLimiter, shared_service.nowRef(),
               _configMutex, _baseDir, hwInfo, posting_list_cache),
-      _maintenanceController(shared_service.transport(), _writeService.master(), _refCount, _docTypeName),
+      _maintenanceController(shared_service.transport(), _writeService.main(), _refCount, _docTypeName),
       _jobTrackers(),
       _calc(),
       _metricsUpdater(_subDBs, _writeService, _jobTrackers, _writeFilter, *_feedHandler),
@@ -252,7 +254,7 @@ DocumentDBConfig::SP DocumentDB::getActiveConfig() const {
 
 void DocumentDB::internalInit() {
     (void)_state->enterLoadState();
-    masterExecute([this]() { initManagers(); });
+    run_in_main_service_thread([this]() { initManagers(); });
 }
 
 class InitDoneTask : public vespalib::Executor::Task {
@@ -277,7 +279,7 @@ public:
 InitDoneTask::~InitDoneTask() = default;
 
 void DocumentDB::initManagers() {
-    // Called by executor thread
+    // Called by document db main executor thread
     DocumentDBConfig::SP configSnapshot(_initConfigSnapshot);
     _initConfigSnapshot.reset();
     InitializerTask::SP rootTask = _subDBs.createInitializer(*configSnapshot, _initConfigSerialNum, _indexCfg);
@@ -292,12 +294,15 @@ void DocumentDB::initManagers() {
     std::shared_ptr<TaskRunner> taskRunner(std::make_shared<TaskRunner>(*initializeThreads));
     auto                        doneTask =
         std::make_unique<InitDoneTask>(std::move(initializeThreads), taskRunner, std::move(configSnapshot), *this);
-    taskRunner->runTask(rootTask, _writeService.master(), std::move(doneTask));
+    auto tracer = get_tracer();
+    auto parent_span = _state->state_span();
+    auto scope = tracer->WithActiveSpan(parent_span);
+    taskRunner->runTask(rootTask, _writeService.main(), std::move(doneTask));
 }
 
 void DocumentDB::initFinish(DocumentDBConfig::SP configSnapshot) {
-    // Called by executor thread
-    CHECK(_writeService.master().isCurrentThread());
+    // Called by document db main executor thread
+    CHECK(_writeService.main().isCurrentThread());
     _bucketHandler.setReadyBucketHandler(_subDBs.getReadySubDB()->getDocumentMetaStoreContext().get());
     _subDBs.initViews(*configSnapshot);
     syncFeedView();
@@ -319,8 +324,8 @@ std::unique_ptr<DocumentDBReconfig> DocumentDB::prepare_reconfig(const DocumentD
 }
 
 void DocumentDB::enterReprocessState() {
-    // Called by executor thread
-    CHECK(_writeService.master().isCurrentThread());
+    // Called by document db main executor thread
+    CHECK(_writeService.main().isCurrentThread());
     if (!_state->enterReprocessState()) {
         return;
     }
@@ -337,8 +342,8 @@ void DocumentDB::enterReprocessState() {
 }
 
 void DocumentDB::enterOnlineState() {
-    // Called by executor thread
-    CHECK(_writeService.master().isCurrentThread());
+    // Called by document db main executor thread
+    CHECK(_writeService.main().isCurrentThread());
     // Ensure that all replayed operations are committed to memory structures
     _feedView.get()->forceCommitAndWait(CommitParam(_feedHandler->getSerialNum(), CommitParam::UpdateStats::SKIP));
 
@@ -350,7 +355,7 @@ void DocumentDB::enterOnlineState() {
 
 void DocumentDB::performReconfig(DocumentDBConfig::SP                configSnapshot,
                                  std::unique_ptr<DocumentDBReconfig> prepared_reconfig) {
-    // Called by executor thread
+    // Called by document db main executor thread
     applyConfig(std::move(configSnapshot), getCurrentSerialNumber(), std::move(prepared_reconfig));
     if (_state->getState() == DDBState::State::APPLY_LIVE_CONFIG) {
         enterReprocessState();
@@ -374,10 +379,10 @@ void DocumentDB::applySubDBConfig(const DocumentDBConfig& newConfigSnapshot, Ser
 
 void DocumentDB::applyConfig(DocumentDBConfig::SP configSnapshot, SerialNum serialNum,
                              std::unique_ptr<DocumentDBReconfig> prepared_reconfig) {
-    // Always called by executor thread:
-    // Called by performReconfig() by executor thread during normal
+    // Always called by document db main executor thread:
+    // Called by performReconfig() by document db executor thread during normal
     // feed mode and when switching to normal feed mode after replay.
-    // Called by replayConfig() in visitor callback by executor thread
+    // Called by replayConfig() in visitor callback by document db main executor thread
     // when using config from transaction log.
     if (_state->getClosed()) {
         LOG(error, "Applying config to closed document db");
@@ -429,7 +434,7 @@ void DocumentDB::applyConfig(DocumentDBConfig::SP configSnapshot, SerialNum seri
     if (_state->getState() >= DDBState::State::APPLY_LIVE_CONFIG) {
         _writeServiceConfig.update(configSnapshot->get_threading_service_config());
     }
-    _writeService.set_task_limits(_writeServiceConfig.master_task_limit(), _writeServiceConfig.defaultTaskLimit(),
+    _writeService.set_task_limits(_writeServiceConfig.main_task_limit(), _writeServiceConfig.defaultTaskLimit(),
                                   _writeServiceConfig.defaultTaskLimit());
     if (params.shouldSubDbsChange()) {
         applySubDBConfig(*configSnapshot, serialNum, params, *prepared_reconfig);
@@ -474,7 +479,7 @@ void DocumentDB::applyConfig(DocumentDBConfig::SP configSnapshot, SerialNum seri
 }
 
 void DocumentDB::tearDownReferences() {
-    // Called by master executor thread
+    // Called by document db main executor thread
     auto registry = _owner.getDocumentDBReferenceRegistry();
     auto activeConfig = getActiveConfig();
     auto repo = activeConfig->getDocumentTypeRepoSP();
@@ -495,21 +500,21 @@ void DocumentDB::close() {
     }
     // Abort any ongoing maintenance
     stopMaintenance();
-    masterExecute([this]() {
+    run_in_main_service_thread([this]() {
         _feedView.get()->forceCommitAndWait(
             search::CommitParam(getCurrentSerialNumber(), search::CommitParam::UpdateStats::SKIP));
         tearDownReferences();
     });
-    _writeService.master().sync();
+    _writeService.main().sync();
     // Wait until inflight feed operations to this document db has left.
     // Caller should have removed document DB from feed router.
     _refCount.waitForZeroRefCount();
 
-    masterExecute([this]() {
+    run_in_main_service_thread([this]() {
         _feedView.get()->forceCommitAndWait(
             search::CommitParam(getCurrentSerialNumber(), search::CommitParam::UpdateStats::SKIP));
     });
-    _writeService.master().sync();
+    _writeService.main().sync();
 
     // The attributes in the ready sub db is also the total set of attributes.
     DocumentDBTaggedMetrics& metrics = getMetrics();
@@ -519,7 +524,7 @@ void DocumentDB::close() {
     // Tear down index metrics
     _metricsWireService.set_index_fields(metrics.ready.index, {});
 
-    masterExecute([this]() { closeSubDBs(); });
+    run_in_main_service_thread([this]() { closeSubDBs(); });
     // What about queued tasks ?
     _writeService.shutdown();
     _maintenanceController.kill();
@@ -607,7 +612,7 @@ void DocumentDB::resumeSaveConfig() {
 }
 
 void DocumentDB::onTransactionLogReplayDone() {
-    // Called by executor thread
+    // Called by document db main executor thread
     _subDBs.onReplayDone();
     if (!_owner.isInitializing()) {
         // This document db is added when system is up,
@@ -692,7 +697,7 @@ void DocumentDB::flushDone(SerialNum flushedSerial) {
 }
 
 void DocumentDB::setIndexSchema(const DocumentDBConfig& configSnapshot, SerialNum serialNum) {
-    // Called by executor thread
+    // Called by document db main executor thread
     _subDBs.getReadySubDB()->setIndexSchema(configSnapshot.getSchemaSP(), serialNum);
 
     // TODO: Adjust tune.
@@ -706,7 +711,7 @@ void DocumentDB::reconfigure(DocumentDBConfig::SP snapshot) {
     CHECK(_state->getAllowReconfig());
     snapshot = DocumentDBConfig::makeDelayedAttributeAspectConfig(snapshot, *active_snapshot);
     auto prepared_reconfig = prepare_reconfig(*snapshot, std::nullopt);
-    masterExecute([this, snapshot, prepared_reconfig = std::move(prepared_reconfig)]() mutable {
+    run_in_main_service_thread([this, snapshot, prepared_reconfig = std::move(prepared_reconfig)]() mutable {
         performReconfig(snapshot, std::move(prepared_reconfig));
     });
     // Wait for config to be applied, or for document db close
@@ -717,7 +722,7 @@ void DocumentDB::reconfigure(DocumentDBConfig::SP snapshot) {
 }
 
 void DocumentDB::enterRedoReprocessState() {
-    CHECK(_writeService.master().isCurrentThread());
+    CHECK(_writeService.main().isCurrentThread());
     ReprocessingRunner& runner = _subDBs.getReprocessingRunner();
     if (!runner.empty()) {
         if (!_state->enterRedoReprocessState()) {
@@ -734,7 +739,7 @@ void DocumentDB::enterRedoReprocessState() {
 }
 
 void DocumentDB::enter_doc_store_validation_state() {
-    CHECK(_writeService.master().isCurrentThread());
+    CHECK(_writeService.main().isCurrentThread());
     if (!_state->enter_doc_store_validation_state()) {
         return;
     }
@@ -748,7 +753,7 @@ void DocumentDB::enter_doc_store_validation_state() {
 }
 
 void DocumentDB::enterApplyLiveConfigState() {
-    CHECK(_writeService.master().isCurrentThread());
+    CHECK(_writeService.main().isCurrentThread());
     // Enable reconfig and queue currently pending config as executor task.
     {
         lock_guard guard(_configMutex);
@@ -756,9 +761,10 @@ void DocumentDB::enterApplyLiveConfigState() {
     }
     auto new_config_snapshot = _pendingConfigSnapshot.get();
     auto prepared_reconfig = prepare_reconfig(*new_config_snapshot, std::nullopt);
-    masterExecute([this, new_config_snapshot, prepared_reconfig = std::move(prepared_reconfig)]() mutable {
-        performReconfig(std::move(new_config_snapshot), std::move(prepared_reconfig));
-    });
+    run_in_main_service_thread(
+        [this, new_config_snapshot, prepared_reconfig = std::move(prepared_reconfig)]() mutable {
+            performReconfig(std::move(new_config_snapshot), std::move(prepared_reconfig));
+        });
 }
 
 StatusReport::UP DocumentDB::reportStatus() const {
@@ -797,7 +803,7 @@ StatusReport::UP DocumentDB::reportStatus() const {
 }
 
 void DocumentDB::replayConfig(search::SerialNum serialNum) {
-    // Called by executor thread during transaction log replay.
+    // Called by document db main executor thread during transaction log replay.
     DocumentDBConfig::SP configSnapshot = getActiveConfig();
     if (!configSnapshot) {
         LOG(warning, "DocumentDB(%s): Missing old config when replaying config, serialNum=%" PRIu64,
@@ -821,7 +827,7 @@ int64_t DocumentDB::getActiveGeneration() const {
 }
 
 void DocumentDB::syncFeedView() {
-    CHECK(_writeService.master().isCurrentThread());
+    CHECK(_writeService.main().isCurrentThread());
     IFeedView::SP newFeedView(_subDBs.getFeedView());
 
     _maintenanceController.killJobs();
@@ -837,7 +843,7 @@ bool DocumentDB::hasDocument(const document::DocumentId& id) {
 }
 
 void DocumentDB::injectMaintenanceJobs(const DocumentDBMaintenanceConfig& config) {
-    // Called by executor thread
+    // Called by document db main executor thread
     _maintenanceController.killJobs();
     MaintenanceJobsInjector::injectJobs(
         _maintenanceController, config, _bucketExecutor,
@@ -856,7 +862,7 @@ void DocumentDB::injectMaintenanceJobs(const DocumentDBMaintenanceConfig& config
 }
 
 void DocumentDB::performStartMaintenance() {
-    // Called by executor thread
+    // Called by document db main executor thread
     // Only start once, after replay done
 
     std::shared_ptr<DocumentDBConfig> activeConfig;
@@ -881,7 +887,7 @@ void DocumentDB::stopMaintenance() {
 }
 
 void DocumentDB::forwardMaintenanceConfig() {
-    // Called by executor thread
+    // Called by document db main executor thread
     DocumentDBConfig::SP activeConfig = getActiveConfig();
     CHECK(activeConfig);
     auto maintenanceConfig(activeConfig->getMaintenanceConfigSP());
@@ -894,7 +900,7 @@ void DocumentDB::forwardMaintenanceConfig() {
 }
 
 void DocumentDB::notifyClusterStateChanged(const std::shared_ptr<IBucketStateCalculator>& newCalc) {
-    // Called by executor thread
+    // Called by document db main executor thread
     _calc = newCalc; // Save for maintenance job injection
     // Forward changes of cluster state to feed view
     IFeedView::SP feedView(_feedView.get());
@@ -923,7 +929,7 @@ void notifyBucketsChanged(const documentmetastore::IBucketHandler& metaStore, IB
 } // namespace
 
 void DocumentDB::notifyAllBucketsChanged() {
-    // Called by executor thread
+    // Called by document db main executor thread
     notifyBucketsChanged(_subDBs.getReadySubDB()->getDocumentMetaStoreContext().get(), _clusterStateHandler, "ready");
     notifyBucketsChanged(_subDBs.getRemSubDB()->getDocumentMetaStoreContext().get(), _clusterStateHandler, "removed");
     notifyBucketsChanged(_subDBs.getNotReadySubDB()->getDocumentMetaStoreContext().get(), _clusterStateHandler,
@@ -951,7 +957,7 @@ void DocumentDB::sync(SerialNum syncTo) {
 }
 
 SerialNum DocumentDB::getCurrentSerialNumber() const {
-    // Called by flush scheduler thread, by executor task or
+    // Called by flush scheduler thread, by document db main executor task or
     // visitor callback.
     // XXX: Contains future value during replay.
     return _feedHandler->getSerialNum();

@@ -16,9 +16,7 @@
 #include <vespa/document/base/exceptions.h>
 #include <vespa/document/datatype/tensor_data_type.h>
 #include <vespa/eval/eval/fast_value.h>
-#include <vespa/eval/eval/tensor_spec.h>
 #include <vespa/eval/eval/value.h>
-#include <vespa/eval/eval/value_codec.h>
 #include <vespa/searchcommon/attribute/config.h>
 #include <vespa/searchcommon/attribute/quantization_params.h>
 #include <vespa/searchlib/attribute/address_space_components.h>
@@ -37,7 +35,6 @@ using search::AddressSpaceComponents;
 using vespalib::Generation;
 using vespalib::GenerationGuard;
 using vespalib::eval::FastValueBuilderFactory;
-using vespalib::eval::TensorSpec;
 using vespalib::eval::Value;
 using vespalib::eval::ValueType;
 
@@ -46,9 +43,7 @@ namespace search::tensor {
 namespace {
 
 Value::UP createEmptyTensor(const ValueType& type) {
-    const auto& factory = FastValueBuilderFactory::get();
-    TensorSpec  empty_spec(type.to_spec());
-    return vespalib::eval::value_from_spec(empty_spec, factory);
+    return FastValueBuilderFactory::get().make_empty(type);
 }
 
 std::string makeWrongTensorTypeMsg(const ValueType& fieldTensorType, const ValueType& tensorType) {
@@ -143,6 +138,7 @@ uint32_t TensorAttribute::clearDoc(DocId docId) {
     EntryRef oldRef(elem_ref.load_relaxed());
     elem_ref.store_relaxed(EntryRef());
     if (oldRef.valid()) {
+        on_tensor_ref_change(docId, oldRef, EntryRef());
         _tensorStore.holdTensor(oldRef);
         return 1u;
     }
@@ -219,9 +215,13 @@ void TensorAttribute::setTensorRef(DocId docId, EntryRef ref) {
     auto&    elem_ref = _refVector[docId];
     EntryRef oldRef(elem_ref.load_relaxed());
     elem_ref.store_release(ref);
+    on_tensor_ref_change(docId, oldRef, ref);
     if (oldRef.valid()) {
         _tensorStore.holdTensor(oldRef);
     }
+}
+
+void TensorAttribute::on_tensor_ref_change(DocId, EntryRef, EntryRef) {
 }
 
 void TensorAttribute::internal_set_tensor(DocId docid, const Value& tensor) {
@@ -315,8 +315,9 @@ void TensorAttribute::clearDocs(DocId lidLow, DocId lidLimit, bool) {
         AtomicEntryRef& atomic_ref = _refVector[lid];
         EntryRef        ref = atomic_ref.load_relaxed();
         if (ref.valid()) {
-            _tensorStore.holdTensor(ref);
             atomic_ref.store_release(EntryRef());
+            on_tensor_ref_change(lid, ref, EntryRef());
+            _tensorStore.holdTensor(ref);
         }
     }
 }

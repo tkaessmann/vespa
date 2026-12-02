@@ -8,6 +8,7 @@
 #include <vespa/metrics/metricmanager.h>
 #include <vespa/opentelemetry/opentelemetry_tracer_providers.h>
 #include <vespa/searchcore/proton/server/proton.h>
+#include <vespa/searchcorespi/common/tracing.h>
 #include <vespa/searchvisitor/searchvisitor.h>
 #include <vespa/storage/storageserver/storagenode.h>
 #include <vespa/vespalib/util/exceptions.h>
@@ -20,7 +21,6 @@
 #include <fcntl.h>
 #include <google/protobuf/message_lite.h>
 #include <grpc/grpc.h>
-#include <opentelemetry/trace/provider.h>
 
 #include <cstdlib>
 #include <cstring>
@@ -32,6 +32,7 @@
 LOG_SETUP("proton");
 
 using SIG = vespalib::SignalHandler;
+using searchcorespi::common::get_tracer;
 using vespa::config::search::core::ProtonConfig;
 using vespa_opentelemetry::OpenTelemetryTracerProviders;
 
@@ -252,6 +253,17 @@ private:
     FNET_Transport _transport;
 };
 
+void runDeadlockMonitor() {
+    static const char* deadlock_monitor = "/usr/local/sbin/deadlock_monitor";
+    if (::getenv("PROTON_RUN_DEADLOCK_MONITOR") != nullptr) {
+        if (::access(deadlock_monitor, X_OK) == 0) {
+            int         pid = ::getpid();
+            std::string cmd_line = std::format("{} {} &", deadlock_monitor, pid);
+            ::system(cmd_line.c_str());
+        }
+    }
+}
+
 } // namespace
 
 void App::startAndRun(FNET_Transport& transport, int argc, char** argv) {
@@ -272,14 +284,15 @@ void App::startAndRun(FNET_Transport& transport, int argc, char** argv) {
     } else {
         OpenTelemetryTracerProviders::init_grpc_tracer_provider("proton-service",
                                                                 *configSnapshot->get_telemetry_config_sp());
-        auto tracer = ::opentelemetry::trace::Provider::GetTracerProvider()->GetTracer("proton-tracer");
-        auto span = tracer->StartSpan("Proton process starting");
+        auto                tracer = get_tracer();
+        auto                span = tracer->StartSpan("Proton process starting");
         const ProtonConfig& protonConfig = configSnapshot->getProtonConfig();
         std::string         basedir = protonConfig.basedir;
         std::filesystem::create_directories(std::filesystem::path(basedir));
         {
             ExitOnSignal exit_on_signal;
             span->AddEvent("Starting proton");
+            auto scope = tracer->WithActiveSpan(span);
             proton.init(configSnapshot);
         }
         std::string file_distributor_connection_spec = configSnapshot->getFiledistributorrpcConfig().connectionspec;
@@ -287,6 +300,7 @@ void App::startAndRun(FNET_Transport& transport, int argc, char** argv) {
 
         if (!params.serviceidentity.empty()) {
             span->AddEvent("Starting service layer");
+            auto scope = tracer->WithActiveSpan(span);
             spiProton = std::make_unique<ProtonServiceLayerProcess>(
                 identityUri.createWithNewId(params.serviceidentity), proton, transport,
                 file_distributor_connection_spec, configSnapshot->getHwInfo());
@@ -300,6 +314,7 @@ void App::startAndRun(FNET_Transport& transport, int argc, char** argv) {
         configSnapshot.reset();
         span->AddEvent("Started proton");
         span->End();
+        span.reset();
         EV_STARTED("proton");
         while (!(SIG::INT.check() || SIG::TERM.check() || (spiProton && spiProton->getNode().attemptedStopped()))) {
             std::this_thread::sleep_for(1000ms);
@@ -308,6 +323,8 @@ void App::startAndRun(FNET_Transport& transport, int argc, char** argv) {
                 spiProton->updateConfig();
             }
         }
+        span = tracer->StartSpan("Proton process stopping");
+        auto scope = tracer->WithActiveSpan(span);
         // Ensure metric manager and state server are shut down before we start tearing
         // down any service layer components that they may end up transitively using.
         protonUP->shutdown_config_fetching_and_state_exposing_components_once();
@@ -317,6 +334,8 @@ void App::startAndRun(FNET_Transport& transport, int argc, char** argv) {
             EV_STOPPING("servicelayer", "clean shutdown");
         }
         protonUP.reset();
+        span->End();
+        span.reset();
         EV_STOPPING("proton", "clean shutdown");
     }
 }
@@ -354,6 +373,7 @@ int App::main(int argc, char** argv) {
 
 int main(int argc, char** argv) {
     int result = 0;
+    runDeadlockMonitor();
     grpc_init();
     {
         App app;

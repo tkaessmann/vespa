@@ -1,6 +1,10 @@
 // Copyright Vespa.ai. Licensed under the terms of the Apache 2.0 license. See LICENSE in the project root.
 #pragma once
 
+#include <vespa/searchcore/proton/common/doctypename.h>
+
+#include <opentelemetry/trace/span.h>
+
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
@@ -49,13 +53,19 @@ private:
     std::atomic<time_point> _online_time;
     std::atomic<time_point> _replay_time;
 
+    DocTypeName                                 _doc_type_name;
+    std::shared_ptr<opentelemetry::trace::Span> _multistate_span; // Init states or shutdown states
+    std::shared_ptr<opentelemetry::trace::Span> _state_span;
+
     static std::vector<std::string> _stateNames;
     static std::vector<std::string> _configStateNames;
 
-    void set_state(State state) noexcept { _state.store(state, std::memory_order_release); }
+    void end_multistate_span();
+    void end_state_span();
+    void set_state(State state);
 
 public:
-    DDBState();
+    DDBState(const DocTypeName& name);
     ~DDBState();
 
     /**
@@ -112,6 +122,8 @@ public:
     time_point get_replay_time() const { return _replay_time; }
 
     time_point get_online_time() const { return _online_time; }
+
+    const std::shared_ptr<opentelemetry::trace::Span>& state_span() const noexcept { return _state_span; }
 };
 
 } // namespace proton

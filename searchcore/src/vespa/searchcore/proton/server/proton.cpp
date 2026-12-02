@@ -46,6 +46,7 @@
 #include <vespa/searchcore/proton/summaryengine/summaryengine.h>
 #include <vespa/searchcorespi/common/i_resource_usage_provider.h>
 #include <vespa/searchcorespi/common/resource_usage.h>
+#include <vespa/searchcorespi/common/tracing.h>
 #include <vespa/searchlib/attribute/interlock.h>
 #include <vespa/searchlib/common/packets.h>
 #include <vespa/searchlib/diskindex/posting_list_cache.h>
@@ -85,6 +86,7 @@ using search::diskindex::IPostingListCache;
 using search::diskindex::PostingListCache;
 using search::engine::MonitorReply;
 using search::transactionlog::DomainStats;
+using searchcorespi::common::get_tracer;
 using searchcorespi::common::IResourceUsageProvider;
 using searchcorespi::common::ResourceUsage;
 using searchcorespi::common::TransientResourceUsage;
@@ -495,7 +497,7 @@ BootstrapConfig::SP Proton::getActiveConfigSnapshot() const {
 }
 
 void Proton::applyConfig(const BootstrapConfig::SP& configSnapshot) {
-    // Called by executor thread during reconfig.
+    // Called by proton executor thread during reconfig.
     const ProtonConfig& protonConfig = configSnapshot->getProtonConfig();
     setFS4Compression(protonConfig);
     _matchEngine->set_issue_forwarding(protonConfig.forwardIssues);
@@ -637,8 +639,13 @@ void Proton::closeDocumentDBs(vespalib::ThreadStackExecutorBase& executor) {
     for (const auto& entry : _documentDBMap) {
         docTypes.push_back(entry.first);
     }
+    auto tracer = get_tracer();
+    auto parent_span = tracer->GetCurrentSpan();
     for (const auto& docTypeName : docTypes) {
-        executor.execute(makeLambdaTask([this, docTypeName]() { removeDocumentDB(docTypeName); }));
+        executor.execute(makeLambdaTask([this, docTypeName, parent_span, tracer]() mutable {
+            auto scope = tracer->WithActiveSpan(parent_span);
+            removeDocumentDB(docTypeName);
+        }));
     }
     executor.sync();
 }

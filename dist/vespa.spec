@@ -33,11 +33,11 @@
 %define _defattr_is_vespa_vespa 0
 %define _command_cmake cmake
 %global _vespa_abseil_cpp_version 20260817.0.1
-%global _vespa_build_dependencies_version 1.23.1
+%global _vespa_build_dependencies_version 1.23.2
 %global _vespa_gtest_version 1.18.0
 %global _vespa_protobuf_version 7.36.2
 %global _vespa_openblas_version 0.3.27
-%global _vespa_mimalloc_version 3.3.2
+%global _vespa_mimalloc_version 3.6.1
 %global _vespa_highway_version 1.4.0
 %global _vespa_onnxruntime_version 1.31.0
 %global _vespa_jllama_version 4.7.10
@@ -84,8 +84,6 @@
 %global _use_vespa_icu 1
 %global _vespa_icu_excludes |icu(data|i18n|io|test|tu|uc)
 %endif
-
-%define go_version 1.24.2
 
 %if 0%{?el8} || 0%{?el9}
 %global _use_mvn_wrapper 1
@@ -399,12 +397,6 @@ source %{_devtoolset_enable} || true
 %if 0%{?_rhgit227_enable:1}
 source %{_rhgit227_enable} || true
 %endif
-
-# Use new go version
-PATH=$HOME/go/bin:$PATH
-go install golang.org/dl/go%{go_version}@latest
-go%{go_version} download
-PATH=$HOME/sdk/go%{go_version}/bin/:$PATH
 
 %if 0%{?_java_home:1}
 export JAVA_HOME=%{?_java_home}

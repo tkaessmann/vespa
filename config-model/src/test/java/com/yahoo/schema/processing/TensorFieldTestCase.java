@@ -1,10 +1,12 @@
 // Copyright Vespa.ai. Licensed under the terms of the Apache 2.0 license. See LICENSE in the project root.
 package com.yahoo.schema.processing;
 
+import com.yahoo.schema.derived.TestableDeployLogger;
 import com.yahoo.schema.document.Attribute;
 import com.yahoo.schema.parser.ParseException;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 
 import static com.yahoo.schema.ApplicationBuilder.createFromString;
 import static com.yahoo.config.model.test.TestUtil.joinLines;
@@ -158,6 +160,73 @@ public class TensorFieldTestCase {
                 "field t1 type tensor(x{}) { indexing: attribute \n attribute: fast-rank }", "t1").isFastRank());
         assertTrue(getAttributeFromSd(
                 "field t1 type tensor(x{},y{},z[4]) { indexing: attribute \n attribute: fast-rank }", "t1").isFastRank());
+    }
+
+    @Test
+    void tensors_with_exactly_one_mapped_dimension_can_have_label_postings() throws ParseException {
+        var attr = getAttributeFromSd(
+                "field t1 type tensor(x{}) { indexing: attribute \n attribute: fast-rank \n attribute: label-postings }", "t1");
+        assertTrue(attr.isLabelPostings());
+        assertTrue(getAttributeFromSd(
+                "field t1 type tensor<float>(x{}) { indexing: attribute \n attribute { fast-rank \n label-postings } }", "t1").isLabelPostings());
+        assertFalse(getAttributeFromSd(
+                "field t1 type tensor(x{}) { indexing: attribute \n attribute: fast-rank }", "t1").isLabelPostings());
+        // 'fast-search' gives the same backend storage and is also accepted
+        assertTrue(getAttributeFromSd(
+                "field t1 type tensor(x{}) { indexing: attribute \n attribute { fast-search \n label-postings } }", "t1").isLabelPostings());
+        // without 'fast-rank' the backend stores serialized tensors, with label postings
+        attr = getAttributeFromSd(
+                "field t1 type tensor(x{}) { indexing: attribute \n attribute: label-postings }", "t1");
+        assertTrue(attr.isLabelPostings());
+        assertFalse(attr.isFastRank());
+    }
+
+    @Test
+    void indexed_tensor_attribute_cannot_have_label_postings() throws ParseException {
+        try {
+            createFromString(getSd("field f1 type tensor(x[3]) { indexing: attribute \n attribute: label-postings }"));
+            fail("Expected exception");
+        }
+        catch (IllegalArgumentException e) {
+            assertEquals("attribute 'f1' (tensor(x[3])) does not support 'label-postings'. Only supported for tensor types with exactly one mapped dimension and no indexed dimensions", e.getMessage());
+        }
+    }
+
+    @Test
+    void mixed_tensor_attribute_cannot_have_label_postings() throws ParseException {
+        assertLabelPostingsNotSupported("tensor(x{},y[4])");
+    }
+
+    @Test
+    void multi_mapped_tensor_attribute_cannot_have_label_postings() throws ParseException {
+        assertLabelPostingsNotSupported("tensor(a{},b{})");
+    }
+
+    private void assertLabelPostingsNotSupported(String type) throws ParseException {
+        try {
+            createFromString(getSd("field f1 type " + type + " { indexing: attribute \n attribute { fast-rank \n label-postings } }"));
+            fail("Expected exception");
+        }
+        catch (IllegalArgumentException e) {
+            assertEquals("attribute 'f1' (" + type + ") does not support 'label-postings'. Only supported for tensor types with exactly one mapped dimension and no indexed dimensions", e.getMessage());
+        }
+    }
+
+    @Test
+    void fast_search_on_tensor_attribute_is_deprecated() throws ParseException {
+        var logger = new TestableDeployLogger();
+        var attr = createFromString(getSd("field t1 type tensor(x{}) { indexing: attribute \n attribute: fast-search }"), logger)
+                .getSchema().getAttribute("t1");
+        assertTrue(attr.isFastSearch());
+        assertEquals(List.of("For schema 'test', field 't1': Using 'fast-search' on a tensor attribute is deprecated, use 'fast-rank' instead"),
+                     logger.warnings);
+    }
+
+    @Test
+    void fast_rank_on_tensor_attribute_gives_no_warning() throws ParseException {
+        var logger = new TestableDeployLogger();
+        createFromString(getSd("field t1 type tensor(x{}) { indexing: attribute \n attribute: fast-rank }"), logger);
+        assertEquals(List.of(), logger.warnings);
     }
 
     private static String getSd(String field) {

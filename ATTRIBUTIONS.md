@@ -6,7 +6,7 @@ dependencies of Vespa detected by scanning package manifests.
 For the hand-maintained list of vendored C/C++ libraries (Boost, OpenSSL,
 ICU, etc.), see [`NOTICES`](NOTICES).
 
-Last updated: 2026-11-11
+Last updated: 2026-12-02
 
 ---
 
@@ -94,29 +94,28 @@ Last updated: 2026-11-11
 
 ---
 
-## addressable 2.9.0 — Apache 2.0
+## addressable 2.9.2 — Apache 2.0
 
 - Homepage: <https://github.com/sporkmonger/addressable>
 - Copyright Bob Aman</dd>
 
 ---
 
-## afm 0.2.2 — MIT
+## afm 1.0.1 — MIT
 
 - Homepage: <http://github.com/halfbyte/afm>
-- Copyright 2010 Jan Krutisch
-- Copyright 2009 Jan Krutisch
+- Copyright Jan Krutisch
 
 ---
 
-## Ascii85 1.1.1 — Adobe Postscript AFM
+## Ascii85 2.0.1 — Adobe Postscript AFM
 
 - Homepage: <https://github.com/DataWraith/ascii85gem/>
 - Copyright 2009 Johannes Holzfuß
 
 ---
 
-## Ascii85 1.1.1 — MIT
+## Ascii85 2.0.1 — MIT
 
 - Homepage: <https://github.com/DataWraith/ascii85gem/>
 - Copyright 2009 Johannes Holzfuß
@@ -131,13 +130,9 @@ Last updated: 2026-11-11
 
 ---
 
-## async 2.39.0 — MIT
+## async 2.46.0 — MIT
 
 - Homepage: <https://github.com/socketry/async>
--  by Kent Gruber
-- Copyright 2024
-- Copyright 2017
--  by Patrik Wenger
 
 ---
 
@@ -209,14 +204,7 @@ Last updated: 2026-11-11
 
 ---
 
-## com.fasterxml.jackson.core 2.22 — Apache 2.0
-
-- Homepage: <https://github.com/FasterXML/jackson>
-- FasterXML
-
----
-
-## com.fasterxml.jackson.core 2.22.4 — Apache 2.0
+## com.fasterxml.jackson.core 2.23 — Apache 2.0
 
 - Homepage: <http://fasterxml.com/>
 - Copyright 2007 Tatu Saloranta tatu.saloranta@iki.fi
@@ -224,8 +212,17 @@ Last updated: 2026-11-11
 
 ---
 
-## com.github.luben 1.5.7-25 — BSD 2
+## com.fasterxml.jackson.core 2.23.0 — Apache 2.0
 
+- Homepage: <http://fasterxml.com/>
+- Copyright 2007 Tatu Saloranta tatu.saloranta@iki.fi
+- FasterXML
+
+---
+
+## com.github.luben 1.5.7-29 — BSD 2
+
+- Copyright 2015 Luben Karavelov/
 
 ---
 
@@ -297,28 +294,26 @@ Last updated: 2026-11-11
 
 ---
 
-## console 1.35.1 — MIT
+## console 1.38.0 — MIT
 
-- Homepage: <https://socketry.github.io/console>
--  by Samuel Williams
-- Copyright 2022
+- Homepage: <https://github.com/socketry/console>
 
 ---
 
-## csv 3.3.6 — BSD 2
+## csv 3.3.7 — BSD 2
 
 - Homepage: <https://github.com/ruby/csv>
 - Copyright 2007-2017 Yukihiro Matsumoto
 - Copyright 2017 pavel
-- Copyright 2018 Vladislav
 - Copyright 2018 Kouhei Sutou
+- Copyright 2018 Vladislav
 - Copyright 2017-2018 Steven Daniels
 - Copyright 2017 Espartaco Palma
 - Copyright 2018 Tomohiro Ogoke
-- Copyright 2017 Marcus Stollsteimer
-- Copyright 2005-2016 James Edward Gray II
 - Copyright 2017 SHIBATA Hiroshi
 - Copyright 2017 Olivier Lacan
+- Copyright 2005-2016 James Edward Gray II
+- Copyright 2017 Marcus Stollsteimer
 - Copyright 2018 Mitsutaka Mimura
 
 ---
@@ -344,7 +339,7 @@ Last updated: 2026-11-11
 
 ---
 
-## ethon 0.18.0 — MIT
+## ethon 0.19.2 — MIT
 
 - Homepage: <https://github.com/typhoeus/ethon>
 - Copyright 2012-2016 Hans Hasselberg
@@ -389,10 +384,10 @@ Last updated: 2026-11-11
 
 ---
 
-## fiber-storage 0.1.2 — MIT
+## fiber-storage 1.0.1 — MIT
 
-- Homepage: <https://github.com/socketry/fiber-storage>
-- Copyright, 2022-2023, by Samuel Williams.
+- Homepage: <https://github.com/ioquatix/fiber-storage>
+- Copyright, 2022-2025, by Samuel Williams.
 
 ---
 
@@ -495,9 +490,9 @@ Last updated: 2026-11-11
 
 ---
 
-## github.com/spf13/pFLAG v1.0.10 — BSD 3
+## github.com/spf13/pflag v1.1.0 — BSD 3
 
-- Homepage: <https://pkg.go.dev/github.com/spf13/pFLAG@v1.0.10>
+- Homepage: <https://pkg.go.dev/github.com/spf13/pflag@v1.1.0>
 - Copyright 2012 Alex Ogier
 - Copyright 2012 The Go Authors
 
@@ -597,6 +592,12 @@ Last updated: 2026-11-11
 
 ---
 
+## gpt-4o-mini generic — Proprietary
+
+- Homepage: <https://www.openai.com>
+
+---
+
 ## hasbin 1.2.3 — MIT
 
 - Homepage: <https://github.com/springernature/hasbin>
@@ -612,10 +613,9 @@ Last updated: 2026-11-11
 
 ---
 
-## hast-util-to-html 9.0.6 — MIT
+## hast-util-to-html 9.0.7 — MIT
 
 - Homepage: <https://github.com/syntax-tree/hast-util-to-html#readme>
-- Copyright Titus Wormer
 - Copyright Titus Wormer <tituswormer@gmail.com>
 
 ---
@@ -627,9 +627,10 @@ Last updated: 2026-11-11
 
 ---
 
-## html-proofer 5.2.2 — MIT
+## html-proofer 5.2.3 — MIT
 
 - Homepage: <https://github.com/gjtorikian/html-proofer>
+- Copyright 2013 Garen Torikian
 
 ---
 
@@ -655,7 +656,7 @@ Last updated: 2026-11-11
 
 ---
 
-## io-event 1.16.4 — MIT
+## io-event 1.22.3 — MIT
 
 - Homepage: <https://github.com/socketry/io-event>
 -  by Wander Hillen
@@ -711,7 +712,7 @@ Last updated: 2026-11-11
 
 ---
 
-## jekyll-seo-tag 2.8.0 — MIT
+## jekyll-seo-tag 2.9.1 — MIT
 
 - Homepage: <https://github.com/jekyll/jekyll-seo-tag>
 - Copyright 2015 Ben Balter and the jekyll-seo-tag contributors
@@ -783,11 +784,10 @@ Last updated: 2026-11-11
 
 ---
 
-## mdast-util-to-hast 13.2.1 — MIT
+## mdast-util-to-hast 13.2.2 — MIT
 
 - Homepage: <https://github.com/syntax-tree/mdast-util-to-hast#readme>
-- Copyright Titus Wormer
-- Copyright 2016 Titus Wormer <tituswormer@gmail.com>
+- Copyright Titus Wormer <tituswormer@gmail.com>
 
 ---
 
@@ -795,13 +795,6 @@ Last updated: 2026-11-11
 
 - Homepage: <https://github.com/jekyll/mercenary>
 - Copyright 2013 Parker Moore and the mercenary contributors
-
----
-
-## metrics 0.15.0 — MIT
-
-- Homepage: <https://github.com/socketry/metrics>
-- Copyright, 2021-2025, by Samuel Williams.
 
 ---
 
@@ -858,12 +851,13 @@ Last updated: 2026-11-11
 
 ---
 
-## nokogiri 1.19.4 — MIT
+## nokogiri 1.19.7 — MIT
 
 - Homepage: <https://nokogiri.org>
 - Copyright 2008-2023 Mike Dalessio
-- Copyright 1998-2012 Daniel Veillard
 - Copyright 1995-2017 Jean-loup Gailly and Mark Adler
+- Copyright 1998-2012 Daniel Veillard
+- Copyright 2020 Joshua J Baker
 - Copyright 2001-2003 Thai Open Source Software Center Ltd
 - Copyright 2001-2002 SourceForge ISO-RELAX Project
 - Copyright 2001-2002 Thomas Broyer
@@ -944,13 +938,6 @@ Last updated: 2026-11-11
 
 ---
 
-## org.apache.zookeeper 3.9.6 — Apache 2.0
-
-- Homepage: <http://zookeeper.apache.org>
-- The Apache Software Foundation
-
----
-
 ## org.apache.zookeeper 3.9.7 — Apache 2.0
 
 - Homepage: <https://www.apache.org/>
@@ -1013,9 +1000,9 @@ Last updated: 2026-11-11
 
 ---
 
-## org.jsoup 1.23.2 — MIT
+## org.jsoup 1.24.1 — MIT
 
-- Homepage: <https://jsoup.org/>
+- Homepage: <https://jhedley.com/>
 - Copyright 2009-2026 Jonathan Hedley <https://jsoup.org/>
 - Copyright 2009-2026 a href
 - Jonathan Hedley
@@ -1057,7 +1044,7 @@ Last updated: 2026-11-11
 
 ---
 
-## pdf-reader 2.15.1 — MIT
+## pdf-reader 2.16.0 — MIT
 
 - Homepage: <https://github.com/yob/pdf-reader>
 - Copyright 2009 Peter Jones
@@ -1190,13 +1177,6 @@ Last updated: 2026-11-11
 
 ---
 
-## ruby-rc4 0.1.5 — MIT
-
-- Homepage: <http://www.caigenichols.com/>
-- Copyright 2010 Max Prokopiev, Alexandar Simic, Caige Nichols
-
----
-
 ## safe_yaml 1.0.5 — MIT
 
 - Homepage: <https://github.com/dtao/safe_yaml>
@@ -1204,7 +1184,7 @@ Last updated: 2026-11-11
 
 ---
 
-## sass-embedded 1.105.1 — MIT
+## sass-embedded 1.108.2 — MIT
 
 - Homepage: <https://github.com/sass-contrib/sass-embedded-host-ruby>
 
@@ -1217,7 +1197,7 @@ Last updated: 2026-11-11
 
 ---
 
-## semver 7.7.4 — ISC
+## semver 7.8.6 — ISC
 
 - Homepage: <https://github.com/npm/node-semver#readme>
 - Copyright Isaac Z. Schlueter and Contributors
@@ -1240,10 +1220,10 @@ Last updated: 2026-11-11
 
 ---
 
-## stringify-entities 4.0.4 — MIT
+## stringify-entities 4.0.5 — MIT
 
 - Homepage: <https://github.com/wooorm/stringify-entities#readme>
-- Copyright 2015 Titus Wormer <mailto:tituswormer@gmail.com>
+- Copyright Titus Wormer <mailto:tituswormer@gmail.com>
 
 ---
 
@@ -1254,10 +1234,9 @@ Last updated: 2026-11-11
 
 ---
 
-## traces 0.18.2 — MIT
+## text-embedding-ada-002 002 — Proprietary
 
-- Homepage: <https://github.com/socketry/traces>
-- Copyright, 2021-2025, by Samuel Williams.
+- Homepage: <https://www.openai.com>
 
 ---
 
@@ -1280,7 +1259,7 @@ Last updated: 2026-11-11
 
 ---
 
-## typhoeus 1.6.0 — MIT
+## typhoeus 1.7.1 — MIT
 
 - Homepage: <https://github.com/typhoeus/typhoeus>
 - Copyright 2011-2012 David Balatero
@@ -1388,7 +1367,7 @@ Last updated: 2026-11-11
 
 ---
 
-## vscode-textmate 9.3.2 — MIT
+## vscode-textmate 9.4.0 — MIT
 
 - Homepage: <https://github.com/microsoft/vscode-textmate#readme>
 - Copyright Microsoft Corporation

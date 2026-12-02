@@ -50,91 +50,98 @@ public class Flags {
 
     public static final UnboundBooleanFlag USE_NON_PUBLIC_ENDPOINT_FOR_TEST = defineFeatureFlag(
             "use-non-public-endpoint-for-test", false,
-            List.of("hakonhall"), "2025-03-19", "2026-11-27",
+            List.of("hakonhall"), "2025-03-19", "2027-02-27",
             "Whether to use non-public endpoint in test and staging environments (except Azure since it's not supported yet)",
             "Takes effect on next deployment of the application",
             INSTANCE_ID, VESPA_VERSION);
 
+    public static final UnboundBooleanFlag EARLY_PROVISIONING = defineFeatureFlag(
+            "early-provisioning", false,
+            List.of("hakonhall"), "2026-11-12", "2027-01-12",
+            "Whether to enable early provisioning.",
+            "Takes effect on the next internal or external deployment.",
+            TENANT_ID, APPLICATION, INSTANCE_ID, VESPA_VERSION);
+
     public static final UnboundStringFlag RESPONSE_SEQUENCER_TYPE = defineStringFlag(
             "response-sequencer-type", "ADAPTIVE",
-            List.of("hmusum"), "2020-12-02", "2026-12-01",
+            List.of("hmusum"), "2020-12-02", "2027-02-01",
             "Selects type of sequenced executor used for mbus responses, valid values are LATENCY, ADAPTIVE, THROUGHPUT",
             "Takes effect at redeployment",
             INSTANCE_ID);
 
     public static final UnboundIntFlag RESPONSE_NUM_THREADS = defineIntFlag(
             "response-num-threads", 2,
-            List.of("hmusum"), "2020-12-02", "2026-12-01",
+            List.of("hmusum"), "2020-12-02", "2027-02-01",
             "Number of threads used for mbus responses, default is 2, negative number = numcores/4",
             "Takes effect at redeployment",
             INSTANCE_ID);
 
     public static final UnboundBooleanFlag USE_ASYNC_MESSAGE_HANDLING_ON_SCHEDULE = defineFeatureFlag(
             "async-message-handling-on-schedule", true,
-            List.of("hmusum"), "2020-12-02", "2026-12-01",
+            List.of("hmusum"), "2020-12-02", "2027-02-01",
             "Optionally deliver async messages in own thread",
             "Takes effect at redeployment",
             INSTANCE_ID);
 
     public static final UnboundIntFlag MBUS_JAVA_NUM_TARGETS = defineIntFlag(
             "mbus-java-num-targets", 2,
-            List.of("hmusum"), "2022-07-05", "2026-12-01",
+            List.of("hmusum"), "2022-07-05", "2027-02-01",
             "Number of rpc targets per service",
             "Takes effect at redeployment",
             INSTANCE_ID);
     public static final UnboundIntFlag MBUS_CPP_NUM_TARGETS = defineIntFlag(
             "mbus-cpp-num-targets", 2,
-            List.of("hmusum"), "2022-07-05", "2026-12-01",
+            List.of("hmusum"), "2022-07-05", "2027-02-01",
             "Number of rpc targets per service",
             "Takes effect at redeployment",
             INSTANCE_ID);
     public static final UnboundIntFlag RPC_NUM_TARGETS = defineIntFlag(
             "rpc-num-targets", 2,
-            List.of("hmusum"), "2022-07-05", "2026-12-01",
+            List.of("hmusum"), "2022-07-05", "2027-02-01",
             "Number of rpc targets per content node",
             "Takes effect at redeployment",
             INSTANCE_ID);
     public static final UnboundIntFlag MBUS_JAVA_EVENTS_BEFORE_WAKEUP = defineIntFlag(
             "mbus-java-events-before-wakeup", 1,
-            List.of("hmusum"), "2022-07-05", "2026-12-01",
+            List.of("hmusum"), "2022-07-05", "2027-02-01",
             "Number of write events before waking up transport thread",
             "Takes effect at redeployment",
             INSTANCE_ID);
     public static final UnboundIntFlag MBUS_CPP_EVENTS_BEFORE_WAKEUP = defineIntFlag(
             "mbus-cpp-events-before-wakeup", 1,
-            List.of("hmusum"), "2022-07-05", "2026-12-01",
+            List.of("hmusum"), "2022-07-05", "2027-02-01",
             "Number of write events before waking up transport thread",
             "Takes effect at redeployment",
             INSTANCE_ID);
     public static final UnboundIntFlag RPC_EVENTS_BEFORE_WAKEUP = defineIntFlag(
             "rpc-events-before-wakeup", 1,
-            List.of("hmusum"), "2022-07-05", "2026-12-01",
+            List.of("hmusum"), "2022-07-05", "2027-02-01",
             "Number of write events before waking up transport thread",
             "Takes effect at redeployment",
             INSTANCE_ID);
 
     public static final UnboundIntFlag MBUS_NUM_NETWORK_THREADS = defineIntFlag(
             "mbus-num-network-threads", 1,
-            List.of("hmusum"), "2022-07-01", "2026-12-01",
+            List.of("hmusum"), "2022-07-01", "2027-02-01",
             "Number of threads used for mbus network",
             "Takes effect at redeployment",
             INSTANCE_ID);
 
     public static final UnboundBooleanFlag WRITE_CONFIG_SERVER_SESSION_DATA_AS_ONE_BLOB = defineFeatureFlag(
             "write-config-server-session-data-as-blob", false,
-            List.of("hmusum"), "2023-07-19", "2026-12-01",
+            List.of("hmusum"), "2023-07-19", "2027-02-01",
             "Whether to write config server session data in one blob or as individual paths",
             "Takes effect immediately");
 
     public static final UnboundBooleanFlag READ_CONFIG_SERVER_SESSION_DATA_AS_ONE_BLOB = defineFeatureFlag(
             "read-config-server-session-data-as-blob", false,
-            List.of("hmusum"), "2023-07-19", "2026-12-01",
+            List.of("hmusum"), "2023-07-19", "2027-02-01",
             "Whether to read config server session data from session data blob or from individual paths",
             "Takes effect immediately");
 
     public static final UnboundBooleanFlag REQUIRE_EXPLICIT_DOCPROC_CLUSTER = defineFeatureFlag(
             "require-explicit-docproc-cluster", true,
-            List.of("hmusum"), "2026-05-26", "2026-12-01",
+            List.of("hmusum"), "2026-05-26", "2027-02-01",
             "Whether to require an explicit document-processing cluster to be configured in content clusters when there is more than one container cluster",
             "Takes effect at redeployment",
             APPLICATION, INSTANCE_ID, TENANT_ID);
@@ -156,17 +163,17 @@ public class Flags {
 
     public static final UnboundJacksonFlag<Sidecars> SIDECARS_FOR_TEST = defineJacksonFlag(
             "sidecars-for-test", Sidecars.DEFAULT, Sidecars.class,
-            List.of("glebashnik"), "2025-04-25", "2026-12-01",
-            "Specifies configuration for sidecars to testing provisioning",
-            "Takes effect at redeployment",
+            List.of("glebashnik"), "2025-04-25", "2027-06-01",
+            "Provisions sidecars for testing",
+            "Takes effect on next host admin tick",
             __ -> true,
             APPLICATION
     );
 
     public static final UnboundBooleanFlag USE_TRITON = defineFeatureFlag(
             "use-triton", false,
-            List.of("glebashnik"), "2025-04-30", "2026-12-01",
-            "Whether to use Triton as ONNX runtime",
+            List.of("glebashnik"), "2025-04-30", "2027-03-01",
+            "Whether to run ONNX models and GGUF embedders in Triton",
             "Takes effect at redeployment (requires restart)",
             TENANT_ID, APPLICATION, INSTANCE_ID, CLUSTER_TYPE, CLUSTER_ID, VESPA_VERSION
     );
@@ -192,14 +199,14 @@ public class Flags {
 
     public static final UnboundIntFlag METRICS_PROXY_HEAP_SIZE_IN_MIB = defineIntFlag(
             "metrics-proxy-heap-size-in-mib", 0,
-            List.of("hmusum"), "2026-04-29", "2026-12-01",
+            List.of("hmusum"), "2026-04-29", "2027-02-01",
             "Amount of memory (in MiB) to use for metrics proxy JVM heap on non-admin nodes. 0 means use the default.",
             "Takes effect at redeployment",
             TENANT_ID, APPLICATION, INSTANCE_ID, CLUSTER_TYPE, CLUSTER_ID, VESPA_VERSION);
 
     public static final UnboundIntFlag METRICS_PROXY_ADMIN_HEAP_SIZE_IN_MIB = defineIntFlag(
             "metrics-proxy-admin-heap-size-in-mib", 0,
-            List.of("hmusum"), "2026-04-29", "2026-12-01",
+            List.of("hmusum"), "2026-04-29", "2027-02-01",
             "Amount of memory (in MiB) to use for metrics proxy JVM heap on admin nodes. 0 means use the default.",
             "Takes effect at redeployment",
             TENANT_ID, APPLICATION, INSTANCE_ID);
@@ -212,14 +219,6 @@ public class Flags {
             "0.0 means none at all, 1.0 means the all of the reserved memory.",
         "Takes effect at redeployment.",
         INSTANCE_ID
-    );
-
-    public static final UnboundBooleanFlag FAIL_WHEN_CONFIGURING_INDEXED_MAP_OF_ARRAY = defineFeatureFlag(
-            "fail-when-configuring-indexed-map-of-array", true,
-            List.of("hmusum"), "2026-07-01", "2026-11-13",
-            "Whether to fail a deployment when an indexed map of array is used in a schema",
-            "Takes effect at redeployment",
-            INSTANCE_ID
     );
 
     public static final UnboundStringFlag ALLOW_STRUCT_FIELD_INDEX = defineStringFlag(
@@ -284,6 +283,14 @@ public class Flags {
             "Takes effect at redeployment",
             TENANT_ID
     );
+
+    public static final UnboundBooleanFlag REJECT_PREDICATE_FEED_OUTSIDE_BOUNDS = defineFeatureFlag(
+            "reject-predicate-feed-outside-bounds", false,
+            List.of("bragehk"), "2026-11-13", "2027-11-13",
+            "Whether feeding of documents with predicate bounds outside of the defined bounds in the schema" +
+                    "are rejected or not.",
+            "Takes effect at redeployment",
+            TENANT_ID, APPLICATION, INSTANCE_ID);
 
     public static UnboundBooleanFlag defineFeatureFlag(String flagId, boolean defaultValue, List<String> owners,
                                                        String createdAt, String expiresAt, String description,

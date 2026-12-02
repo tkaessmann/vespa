@@ -1421,6 +1421,7 @@
     ],
     "methods" : [
       "public com.yahoo.config.provision.HostSpec allocateHost(java.lang.String)",
+      "public void earlyPrepare(java.util.List, com.yahoo.config.provision.ProvisionContext)",
       "public java.util.List prepare(com.yahoo.config.provision.ClusterSpec, com.yahoo.config.provision.ProvisionContext)",
       "public java.util.List prepare(com.yahoo.config.provision.ClusterSpec, com.yahoo.config.provision.Capacity, com.yahoo.config.provision.ProvisionContext)"
     ],
@@ -1556,6 +1557,7 @@
       "public boolean enableLandlock()",
       "public boolean enableLegacyFeedHandler()",
       "public boolean productDiscovery()",
+      "public boolean rejectPredicateFeedOutsideBounds()",
       "public boolean useMlModelImportCache()"
     ],
     "fields" : [ ]
@@ -1624,7 +1626,8 @@
       "public java.time.Duration endpointConnectionTtl()",
       "public java.util.List dataplaneTokens()",
       "public java.util.List requestPrefixForLoggingContent()",
-      "public java.util.List jdiscHttpComplianceViolations()"
+      "public java.util.List jdiscHttpComplianceViolations()",
+      "public boolean earlyProvisioning()"
     ],
     "fields" : [ ]
   },
@@ -1991,10 +1994,13 @@
     ],
     "methods" : [
       "public abstract java.util.List getSidecars(com.yahoo.config.provision.ClusterSpec$Id, com.yahoo.config.provision.NodeResources, boolean)",
-      "public java.util.List getSidecars(com.yahoo.config.provision.ApplicationId, com.yahoo.component.Version, com.yahoo.config.provision.ClusterSpec$Id, com.yahoo.config.provision.NodeResources, java.util.Set)"
+      "public java.util.List getSidecars(com.yahoo.config.provision.ApplicationId, com.yahoo.component.Version, com.yahoo.config.provision.ClusterSpec$Id, com.yahoo.config.provision.NodeResources, java.util.Set)",
+      "public java.util.List getSidecars(com.yahoo.config.provision.ApplicationId, com.yahoo.component.Version, com.yahoo.config.provision.ClusterSpec$Id, com.yahoo.config.provision.NodeResources, java.util.Map)"
     ],
     "fields" : [
-      "public static final java.lang.String TRITON_SIDECAR_NAME"
+      "public static final java.lang.String TRITON_SIDECAR_NAME",
+      "public static final java.lang.String TRITON_ONNX_CAPABILITY",
+      "public static final java.lang.String TRITON_LLAMACPP_CAPABILITY"
     ]
   },
   "com.yahoo.config.model.api.SuperModel" : {

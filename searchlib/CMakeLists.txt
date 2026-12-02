@@ -81,12 +81,14 @@ vespa_define_module(
     src/tests/attribute/direct_posting_store
     src/tests/attribute/enum_attribute_compaction
     src/tests/attribute/enum_comparator
+    src/tests/attribute/shared_enum_mutex
     src/tests/attribute/enumeratedsave
     src/tests/attribute/enumstore
     src/tests/attribute/extendattributes
     src/tests/attribute/guard
     src/tests/attribute/imported_attribute_vector
     src/tests/attribute/imported_search_context
+    src/tests/attribute/map_lookup_sort_blob_writer
     src/tests/attribute/multi_term_or_filter_search
     src/tests/attribute/multi_value_mapping
     src/tests/attribute/multi_value_read_view
@@ -103,8 +105,10 @@ vespa_define_module(
     src/tests/attribute/search_iterator_element_ids
     src/tests/attribute/sort_blob_writers
     src/tests/attribute/sourceselector
+    src/tests/attribute/string_id_posting_dictionary
     src/tests/attribute/stringattribute
     src/tests/attribute/tensorattribute
+    src/tests/attribute/typify_basic_type
     src/tests/bitcompression/expgolomb
     src/tests/bitvector
     src/tests/common/bitvector
@@ -136,7 +140,7 @@ vespa_define_module(
     src/tests/engine/proto_rpc_adapter
     src/tests/expression/attributenode
     src/tests/expression/current_index_setup
-    src/tests/expression/decode_fast_map_lookup_node
+    src/tests/expression/fast_search_map_decode_node
     src/tests/expression/filter_predicate_node
     src/tests/expression/float_bucket_result_node
     src/tests/expression/interpolated_document_field_lookup_node
@@ -261,6 +265,7 @@ vespa_define_module(
     src/tests/tensor/tensor_buffer_operations
     src/tests/tensor/tensor_buffer_store
     src/tests/tensor/tensor_buffer_type_mapper
+    src/tests/tensor/tensor_posting_attribute
     src/tests/test/schema_builder
     src/tests/test/string_field_builder
     src/tests/transactionlog

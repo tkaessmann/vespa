@@ -110,7 +110,8 @@ public final class ApplicationContainerCluster extends ContainerCluster<Applicat
     private final int transport_connections_per_target;
     private final boolean tritonShareOnnxSession;
     private final boolean tritonOnnxPooling;
-    private boolean usesTriton = false;
+    private boolean usesTritonForOnnx = false;
+    private boolean usesTritonForLlamacpp = false;
     private int maxDocumentOperationRequestSizeMib = new DocumentOperationExecutorConfig.Builder().build().maxDocumentOperationRequestSizeMib();
 
     /** The heap size % of total memory available to the JVM process. */
@@ -176,9 +177,15 @@ public final class ApplicationContainerCluster extends ContainerCluster<Applicat
 
     public void setSpec(ClusterSpec spec) { this.spec = spec; }
 
-    public boolean usesTriton() { return usesTriton; }
+    /** Whether ONNX models in this cluster run in the Triton sidecar, with TritonOnnxRuntime. */
+    public boolean usesTritonForOnnx() { return usesTritonForOnnx; }
 
-    public void setUsesTriton(boolean usesTriton) { this.usesTriton = usesTriton; }
+    public void setUsesTritonForOnnx(boolean usesTritonForOnnx) { this.usesTritonForOnnx = usesTritonForOnnx; }
+
+    /** Whether GGUF embedders in this cluster run their models with llama.cpp in the Triton sidecar, with TritonLlamacppRuntime. */
+    public boolean usesTritonForLlamacpp() { return usesTritonForLlamacpp; }
+
+    public void setUsesTritonForLlamacpp(boolean usesTritonForLlamacpp) { this.usesTritonForLlamacpp = usesTritonForLlamacpp; }
 
     public UserConfiguredUrls userConfiguredUrls() { return userConfiguredUrls; }
 
@@ -261,7 +268,7 @@ public final class ApplicationContainerCluster extends ContainerCluster<Applicat
 
             // Node memory is known, so compute heap size as a percentage of available memory (excluding overhead, which the startup scripts also account for)
             double totalMemoryGb = getContainers().stream().mapToDouble(c -> c.getHostResource().realResources().memoryGiB()).min().orElseThrow();
-            double totalMemoryMinusOverhead = Math.max(0, totalMemoryGb - Host.memoryOverheadGb);
+            double totalMemoryMinusOverhead = Math.max(0, totalMemoryGb - Host.memoryOverheadGiB);
             // Use configured inference memory if set, otherwise use automatic ONNX model cost estimation
             double onnxModelCostGb = inferenceMemoryBytes.orElseGet(() -> onnxModelCostCalculator.aggregatedModelCostInBytes()) / (1024D * 1024 * 1024);
             double availableMemoryGb = Math.max(0, totalMemoryMinusOverhead - onnxModelCostGb);

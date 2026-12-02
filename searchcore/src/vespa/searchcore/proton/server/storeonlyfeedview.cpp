@@ -13,8 +13,8 @@
 #include <vespa/document/base/fieldpath.h>
 #include <vespa/document/datatype/documenttype.h>
 #include <vespa/document/fieldvalue/document.h>
-#include <vespa/document/update/fieldpathupdate.h>
 #include <vespa/document/repo/documenttyperepo.h>
+#include <vespa/document/update/fieldpathupdate.h>
 #include <vespa/searchcore/proton/attribute/ifieldupdatecallback.h>
 #include <vespa/searchcore/proton/feedoperation/operations.h>
 #include <vespa/searchcore/proton/reference/i_gid_to_lid_change_handler.h>
@@ -164,14 +164,16 @@ UpdateScope::UpdateScope(const vespalib::hash_set<int32_t>& indexedFields, const
     : _indexedFields(indexedFields),
       _nonAttributeFields(!upd.getFieldPathUpdates().empty()),
       _hasIndexedFields(false) {
-    // Field path updates are not seen by onUpdateField(), so check if any of them touch an indexed field.
+    // Field path updates are only reported to onUpdateField() when an attribute writer handles the update,
+    // so check here if any of them touch an indexed field, independent of the feed view in use.
     // Otherwise the updated document is only written to the document store and the index is left stale.
     for (const auto& fieldPathUpdate : upd.getFieldPathUpdates()) {
         const std::string& path = fieldPathUpdate->getOriginalFieldPath();
-        std::string_view fieldName(path.data(), std::min(path.find_first_of("[{."), path.size()));
-        const auto& docType = upd.getType();
+        std::string_view   fieldName(path.data(), std::min(path.find_first_of("[{."), path.size()));
+        const auto&        docType = upd.getType();
         if (docType.hasField(fieldName) &&
-            (_indexedFields.find(docType.getField(fieldName).getId()) != _indexedFields.end())) {
+            (_indexedFields.find(docType.getField(fieldName).getId()) != _indexedFields.end()))
+        {
             _hasIndexedFields = true;
             break;
         }
@@ -251,7 +253,7 @@ void StoreOnlyFeedView::forceCommit(const CommitParam& param, const DoneCallback
         _metaStore.commit(param);
     }
     internalForceCommit(param, std::make_shared<ForceCommitContext>(
-                                   _writeService.master(), _metaStore, _pendingLidsForCommit->produceSnapshot(),
+                                   _writeService.main(), _metaStore, _pendingLidsForCommit->produceSnapshot(),
                                    _gidToLidChangeHandler.grab_pending_changes(), onDone));
 }
 
@@ -498,7 +500,9 @@ void StoreOnlyFeedView::internalUpdate(FeedToken token, const UpdateOperation& u
 
 void StoreOnlyFeedView::makeUpdatedDocument(bool useDocStore, Lid lid, const DocumentUpdate& update, bool is_replay,
                                             PromisedDoc promisedDoc, PromisedStream promisedStream) {
-    Document::UP        prevDoc = _summaryAdapter->get(lid, *_repo);
+    // Bypass the summary cache: the document is rewritten right after, so reading it through
+    // the cache would force every updated document into it, evicting genuinely hot entries.
+    Document::UP        prevDoc = _summaryAdapter->get(lid, *_repo, false);
     Document::UP        newDoc;
     vespalib::nbostream newStream(12345);
     CHECK(is_replay || useDocStore);
@@ -529,7 +533,7 @@ void StoreOnlyFeedView::makeUpdatedDocument(bool useDocStore, Lid lid, const Doc
 }
 
 bool StoreOnlyFeedView::lookupDocId(const DocumentId& docId, Lid& lid) const {
-    // This function should only be called by the document db main thread.
+    // This function should only be called by the document db main executor thread.
     auto result = _metaStore.inspectExisting(docId.getGlobalId(), 0);
     if (!result.ok()) {
         return false;
@@ -757,7 +761,7 @@ void StoreOnlyFeedView::handleMove(const MoveOperation& moveOp, const DoneCallba
 }
 
 void StoreOnlyFeedView::heartBeat(SerialNum serialNum, const DoneCallback& onDone) {
-    CHECK(_writeService.master().isCurrentThread());
+    CHECK(_writeService.main().isCurrentThread());
     _metaStore.reclaim_unused_memory();
     _metaStore.commit(CommitParam(serialNum, CommitParam::UpdateStats::SKIP));
     heartBeatSummary(serialNum, onDone);
@@ -783,7 +787,7 @@ void StoreOnlyFeedView::handleCompactLidSpace(const CompactLidSpaceOperation& op
     if (useDocumentMetaStore(serialNum)) {
         getDocumentMetaStore()->get().compactLidSpace(op.getLidLimit());
         auto commitContext(std::make_shared<ForceCommitContext>(
-            _writeService.master(), _metaStore, _pendingLidsForCommit->produceSnapshot(),
+            _writeService.main(), _metaStore, _pendingLidsForCommit->produceSnapshot(),
             _gidToLidChangeHandler.grab_pending_changes(), onDone));
         commitContext->holdUnblockShrinkLidSpace();
         internalForceCommit(CommitParam(serialNum, CommitParam::UpdateStats::SKIP), commitContext);

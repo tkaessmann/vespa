@@ -16,6 +16,7 @@
 LOG_SETUP(".proton.matching.result_processor");
 
 using search::attribute::IAttributeContext;
+using search::common::sortspec::ParsedSortSpec;
 using search::grouping::GroupingContext;
 using search::grouping::GroupingSession;
 using search::grouping::SessionId;
@@ -29,12 +30,12 @@ ResultProcessor::Result::Result(std::unique_ptr<search::engine::SearchReply> rep
 ResultProcessor::Result::~Result() = default;
 
 ResultProcessor::Sort::Sort(uint32_t partitionId, const vespalib::Doom& doom, IAttributeContext& ac,
-                            const std::string& ss, INumericSortValueProvider* sort_value_provider)
+                            const ParsedSortSpec* ss, INumericSortValueProvider* sort_value_provider)
     : sorter(FastS_DefaultResultSorter::instance()),
       _ucaFactory(std::make_unique<search::uca::UcaConverterFactory>()),
       sortSpec(DocumentMetaStoreAttribute::getFixedName(), partitionId, doom, *_ucaFactory),
       _feature_binding_failed(false) {
-    if (!ss.empty() && sortSpec.Init(ss.c_str(), ac)) {
+    if (ss != nullptr && sortSpec.Init(*ss, ac)) {
         if (sortSpec.bind_numeric_provider(sort_value_provider)) {
             sorter = &sortSpec;
         } else {
@@ -67,14 +68,14 @@ void ResultProcessor::GroupingSource::merge(Source& s) {
 
 ResultProcessor::ResultProcessor(IAttributeContext& attrContext, const search::IDocumentMetaStore& metaStore,
                                  SessionManager& sessionMgr, GroupingContext& groupingContext,
-                                 const std::string& sessionId, const std::string& sortSpec, size_t offset,
+                                 const std::string& sessionId, std::optional<ParsedSortSpec> sortSpec, size_t offset,
                                  size_t hits)
     : _attrContext(attrContext),
       _metaStore(metaStore),
       _sessionMgr(sessionMgr),
       _groupingContext(groupingContext),
       _groupingSession(),
-      _sortSpec(sortSpec),
+      _sortSpec(std::move(sortSpec)),
       _offset(offset),
       _hits(hits),
       _wasMerged(false),
@@ -93,12 +94,19 @@ void ResultProcessor::prepareThreadContextCreation(size_t num_threads) {
     if (_groupingSession) {
         _groupingSession->prepareThreadContextCreation(num_threads);
     }
+    // Take the m.key enum guards before dispatch. This is no longer needed for correctness, as
+    // the enum lock may be released by any thread; it is kept to preserve existing behaviour
+    // (the guards are taken on this thread, for any number of match threads).
+    if (_sortSpec.has_value()) {
+        FastS_SortSpec::prefetch_enum_guards(_attrContext, *_sortSpec);
+    }
 }
 
 std::unique_ptr<ResultProcessor::Context>
 ResultProcessor::createThreadContext(const vespalib::Doom& hardDoom, size_t thread_id, uint32_t distributionKey,
                                      INumericSortValueProvider* sort_value_provider) {
-    auto sort = std::make_unique<Sort>(distributionKey, hardDoom, _attrContext, _sortSpec, sort_value_provider);
+    auto sort = std::make_unique<Sort>(distributionKey, hardDoom, _attrContext, _sortSpec ? &*_sortSpec : nullptr,
+                                       sort_value_provider);
     if (sort->feature_binding_failed()) {
         note_sort_feature_failure();
     }

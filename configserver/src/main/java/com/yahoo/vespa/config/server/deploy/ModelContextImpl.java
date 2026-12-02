@@ -71,7 +71,6 @@ public class ModelContextImpl implements ModelContext {
     private final Optional<File> appDir;
     private final OnnxModelCost onnxModelCost;
     private final Optional<File> mlModelImportCacheDir;
-
     private final Optional<DockerImage> wantedDockerImageRepository;
 
     /** The version of Vespa we are building a model for */
@@ -265,13 +264,13 @@ public class ModelContextImpl implements ModelContext {
         @Override public boolean requireExplicitDocprocCluster() { return flag(Flags.REQUIRE_EXPLICIT_DOCPROC_CLUSTER).value(); }
         @Override public double searchNodeReservedMemoryFactor() { return flag(Flags.SEARCHNODE_RESERVED_MEMORY_FACTOR).value(); }
         @Override public boolean forceDisableOnnxModelOptimization() { return flag(PermanentFlags.FORCE_DISABLE_ONNX_MODEL_OPTIMIZATION).value(); }
-        @Override public boolean failWhenConfiguringIndexedMapOfArray() { return flag(Flags.FAIL_WHEN_CONFIGURING_INDEXED_MAP_OF_ARRAY).value(); }
         @Override public String allowStructFieldIndex() { return flag(Flags.ALLOW_STRUCT_FIELD_INDEX).value(); }
         @Override public boolean requireStrictlyIncreasingClusterStateVersions() { return flag(PermanentFlags.REQUIRE_STRICTLY_INCREASING_CLUSTER_STATE_VERSIONS).value(); }
         @Override public boolean commerceDiscovery() { return flag(Flags.COMMERCE_DISCOVERY).value(); }
         @Override public boolean enableLandlock() { return flag(Flags.ENABLE_LANDLOCK).value(); }
         @Override public boolean enableLegacyFeedHandler() { return flag(Flags.ENABLE_LEGACY_FEED_HANDLER).value(); }
         @Override public boolean productDiscovery() { return flag(Flags.PRODUCT_DISCOVERY).value(); }
+        @Override public boolean rejectPredicateFeedOutsideBounds() { return flag(Flags.REJECT_PREDICATE_FEED_OUTSIDE_BOUNDS).value(); }
         @Override public boolean useMlModelImportCache() { return flag(Flags.USE_ML_MODEL_IMPORT_CACHE).value(); }
 
         private static OptionalInt toOptionalInt(int value) {
@@ -305,6 +304,7 @@ public class ModelContextImpl implements ModelContext {
         private final CloudAccount cloudAccount;
         private final CloudResourceTags cloudResourceTags;
         private final List<DataplaneToken> dataplaneTokens;
+        private final boolean firstModel;
 
         public Properties(ApplicationId applicationId,
                           Version modelVersion,
@@ -312,6 +312,7 @@ public class ModelContextImpl implements ModelContext {
                           Set<ContainerEndpoint> endpoints,
                           boolean isBootstrap,
                           boolean isFirstTimeDeployment,
+                          boolean firstModel,
                           FlagSource flagSource,
                           Optional<EndpointCertificateSecrets> endpointCertificateSecrets,
                           Optional<AthenzDomain> athenzDomain,
@@ -337,6 +338,7 @@ public class ModelContextImpl implements ModelContext {
             this.endpoints = endpoints;
             this.isBootstrap = isBootstrap;
             this.isFirstTimeDeployment = isFirstTimeDeployment;
+            this.firstModel = firstModel;
             this.endpointCertificateSecrets = endpointCertificateSecrets;
             this.athenzDomain = athenzDomain;
             this.quota = maybeQuota.orElseGet(Quota::unlimited);
@@ -376,6 +378,11 @@ public class ModelContextImpl implements ModelContext {
         @Override public List<String> requestPrefixForLoggingContent() { return flag(PermanentFlags.LOG_REQUEST_CONTENT).value(); }
         @Override public List<String> jdiscHttpComplianceViolations() { return flag(PermanentFlags.JDISC_HTTP_COMPLIANCE_VIOLATIONS).value(); }
         @Override public ModelContext.FeatureFlag<String> jvmGCOptionsFlag() { return flag(PermanentFlags.JVM_GC_OPTIONS); }
+        @Override public boolean earlyProvisioning() {
+            // Not sure Properties should expose `firstModel` itself, since its value is subtle, and it may lead
+            // to subtle bugs if relied upon wrongly. Eventually, the flag should become true and can be removed.
+            return hostedVespa && firstModel && flag(Flags.EARLY_PROVISIONING).value();
+        }
 
         private <T, F extends Flag<T, F>, U extends UnboundFlag<T, F, U>> ModelContext.FeatureFlag<T> flag(U unboundFlag) {
             return new FeatureFlag<>(unboundFlag, flagSource, applicationId, modelVersion);
